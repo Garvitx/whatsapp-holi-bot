@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Holi Bot Dashboard</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #f0f2f5;
+      color: #1a1a1a;
+      min-height: 100vh;
+    }
+
+    /* ── HEADER ── */
+    header {
+      background: #075e54;
+      color: white;
+      padding: 16px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    }
+
+    header h1 {
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: -0.3px;
+    }
+
+    .status-badge {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      padding: 6px 14px;
+      border-radius: 20px;
+      background: rgba(255,255,255,0.15);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #ffc107;
+      animation: pulse 2s infinite;
+    }
+
+    .status-dot.ready { background: #4caf50; animation: none; }
+    .status-dot.disconnected { background: #f44336; animation: none; }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    /* ── TABS ── */
+    .tabs {
+      display: flex;
+      gap: 0;
+      background: white;
+      border-bottom: 1px solid #e0e0e0;
+      padding: 0 24px;
+    }
+
+    .tab {
+      padding: 14px 20px;
+      font-size: 14px;
+      font-weight: 500;
+      color: #666;
+      cursor: pointer;
+      border-bottom: 3px solid transparent;
+      transition: all 0.2s;
+      user-select: none;
+    }
+
+    .tab:hover { color: #075e54; }
+    .tab.active { color: #075e54; border-bottom-color: #075e54; }
+
+    .tab .count {
+      display: inline-block;
+      background: #e0e0e0;
+      color: #555;
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 10px;
+      margin-left: 6px;
+      font-weight: 600;
+    }
+
+    .tab.active .count { background: #075e54; color: white; }
+
+    /* ── MAIN ── */
+    main {
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 20px 16px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 80px 20px;
+      color: #999;
+    }
+
+    .empty-state .icon { font-size: 48px; margin-bottom: 12px; }
+    .empty-state p { font-size: 15px; }
+
+    /* ── MESSAGE CARD ── */
+    .card {
+      background: white;
+      border-radius: 12px;
+      padding: 18px 20px;
+      margin-bottom: 12px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+      transition: opacity 0.4s, transform 0.3s;
+    }
+
+    .card.replied, .card.skipped {
+      opacity: 0.5;
+    }
+
+    .card.replied:hover, .card.skipped:hover {
+      opacity: 0.7;
+    }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .sender {
+      font-weight: 600;
+      font-size: 15px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .type-badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .type-badge.text { background: #e3f2fd; color: #1565c0; }
+    .type-badge.image { background: #f3e5f5; color: #7b1fa2; }
+    .type-badge.gif { background: #fff3e0; color: #e65100; }
+    .type-badge.sticker { background: #e8f5e9; color: #2e7d32; }
+    .type-badge.media { background: #fce4ec; color: #c62828; }
+
+    .time {
+      font-size: 12px;
+      color: #999;
+    }
+
+    .old-badge {
+      font-size: 10px;
+      background: #fff3e0;
+      color: #e65100;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-weight: 600;
+    }
+
+    .message-body {
+      background: #f5f6f7;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 14px;
+      color: #333;
+      margin-bottom: 12px;
+      line-height: 1.5;
+      word-break: break-word;
+    }
+
+    .media-preview {
+      margin-bottom: 12px;
+    }
+
+    .media-preview img, .media-preview video {
+      max-width: 240px;
+      max-height: 240px;
+      border-radius: 10px;
+      object-fit: cover;
+    }
+
+    .reply-section {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .reply-text {
+      flex: 1;
+      font-size: 13px;
+      color: #555;
+      background: #e8f5e9;
+      padding: 10px 14px;
+      border-radius: 8px;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: border-color 0.2s;
+      line-height: 1.4;
+      position: relative;
+    }
+
+    .reply-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #999;
+      margin-bottom: 4px;
+      font-weight: 600;
+    }
+
+    .actions {
+      display: flex;
+      gap: 8px;
+      flex-shrink: 0;
+      align-items: center;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 10px 18px;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn:active { transform: scale(0.95); }
+
+    .btn-reply {
+      background: #25d366;
+      color: white;
+    }
+
+    .btn-reply:hover { background: #1da851; }
+    .btn-reply:disabled { background: #ccc; cursor: not-allowed; }
+
+    .btn-skip {
+      background: #f5f5f5;
+      color: #777;
+    }
+
+    .btn-skip:hover { background: #e0e0e0; color: #555; }
+
+    /* ── DONE STATUS ── */
+    .done-status {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .done-status.replied { color: #4caf50; }
+    .done-status.skipped { color: #999; }
+
+    /* ── LOGOUT ── */
+    .btn-logout {
+      background: rgba(255,255,255,0.15);
+      color: white;
+      border: 1px solid rgba(255,255,255,0.3);
+      padding: 6px 14px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-logout:hover { background: rgba(255,255,255,0.25); }
+
+    /* ── SUB MESSAGES ── */
+    .sub-messages {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .sub-msg {
+      background: #f5f6f7;
+      padding: 10px 14px;
+      border-radius: 8px;
+      border-left: 3px solid #ddd;
+    }
+
+    .sub-msg-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .sub-msg-time {
+      font-size: 11px;
+      color: #999;
+    }
+
+    .sub-msg-body {
+      font-size: 14px;
+      color: #333;
+      line-height: 1.5;
+      word-break: break-word;
+    }
+
+    .sub-msg .media-preview { margin-top: 6px; margin-bottom: 0; }
+
+    .msg-count-badge {
+      font-size: 11px;
+      background: #075e54;
+      color: white;
+      padding: 2px 8px;
+      border-radius: 10px;
+      font-weight: 600;
+    }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 600px) {
+      header { padding: 12px 16px; }
+      header h1 { font-size: 17px; }
+      main { padding: 12px 10px; }
+      .card { padding: 14px 16px; }
+      .reply-section { flex-direction: column; }
+      .actions { align-self: flex-end; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Holi Bot Dashboard</h1>
+    <div style="display:flex;align-items:center;gap:10px">
+      <div class="status-badge">
+        <div class="status-dot" id="statusDot"></div>
+        <span id="statusText">Connecting...</span>
+      </div>
+      <button class="btn-logout" id="logoutBtn" onclick="logout()">Logout</button>
+    </div>
+  </header>
+
+  <div class="tabs">
+    <div class="tab active" data-filter="all" onclick="setFilter('all')">
+      All <span class="count" id="countAll">0</span>
+    </div>
+    <div class="tab" data-filter="pending" onclick="setFilter('pending')">
+      Pending <span class="count" id="countPending">0</span>
+    </div>
+    <div class="tab" data-filter="replied" onclick="setFilter('replied')">
+      Replied <span class="count" id="countReplied">0</span>
+    </div>
+  </div>
+
+  <main id="messageList">
+    <div class="empty-state">
+      <div class="icon">📭</div>
+      <p>No messages yet. Waiting for Holi wishes...</p>
+    </div>
+  </main>
+
+  <script>
+    let allMessages = [];
+    let currentFilter = 'all';
+
+    // ── SSE for real-time updates ──
+    const evtSource = new EventSource('/api/events');
+
+    evtSource.addEventListener('status', (e) => {
+      const { status } = JSON.parse(e.data);
+      updateStatus(status);
+    });
+
+    evtSource.addEventListener('new-message', (e) => {
+      const msg = JSON.parse(e.data);
+      // Replace if same id exists, else add
+      const idx = allMessages.findIndex(m => m.id === msg.id);
+      if (idx >= 0) allMessages[idx] = msg;
+      else allMessages.unshift(msg);
+      render();
+    });
+
+    evtSource.addEventListener('update', (e) => {
+      const msg = JSON.parse(e.data);
+      const idx = allMessages.findIndex(m => m.id === msg.id);
+      if (idx >= 0) allMessages[idx] = msg;
+      render();
+    });
+
+    // ── Initial load ──
+    async function loadMessages() {
+      const msgRes = await fetch('/api/messages');
+      allMessages = (await msgRes.json()).reverse(); // newest first
+      render();
+    }
+
+    function updateStatus(status) {
+      const dot = document.getElementById('statusDot');
+      const text = document.getElementById('statusText');
+
+      dot.className = 'status-dot';
+      if (status === 'ready') {
+        dot.classList.add('ready');
+        text.textContent = 'Connected';
+      } else if (status === 'disconnected' || status === 'auth_failure') {
+        dot.classList.add('disconnected');
+        text.textContent = status === 'auth_failure' ? 'Auth Failed' : 'Disconnected';
+      } else if (status === 'qr') {
+        text.textContent = 'Scan QR in terminal';
+      } else {
+        text.textContent = 'Connecting...';
+      }
+    }
+
+    function setFilter(filter) {
+      currentFilter = filter;
+      document.querySelectorAll('.tab').forEach(t => {
+        t.classList.toggle('active', t.dataset.filter === filter);
+      });
+      render();
+    }
+
+    function getFiltered() {
+      if (currentFilter === 'all') return allMessages;
+      return allMessages.filter(m => {
+        if (currentFilter === 'pending') return m.status === 'pending';
+        if (currentFilter === 'replied') return m.status === 'replied' || m.status === 'skipped';
+        return true;
+      });
+    }
+
+    function render() {
+      // Update counts
+      const pending = allMessages.filter(m => m.status === 'pending').length;
+      const replied = allMessages.filter(m => m.status !== 'pending').length;
+      document.getElementById('countAll').textContent = allMessages.length;
+      document.getElementById('countPending').textContent = pending;
+      document.getElementById('countReplied').textContent = replied;
+
+      const list = document.getElementById('messageList');
+      const filtered = getFiltered();
+
+      if (filtered.length === 0) {
+        list.innerHTML = `
+          <div class="empty-state">
+            <div class="icon">${currentFilter === 'pending' ? '✅' : '📭'}</div>
+            <p>${currentFilter === 'pending' ? 'All caught up! No pending messages.' : 'No messages yet. Waiting for Holi wishes...'}</p>
+          </div>`;
+        return;
+      }
+
+      list.innerHTML = filtered.map(m => cardHTML(m)).join('');
+    }
+
+    function formatTime(ts) {
+      const d = new Date(ts * 1000);
+      return d.toLocaleString('en-IN', {
+        day: '2-digit', month: 'short',
+        hour: '2-digit', minute: '2-digit',
+      });
+    }
+
+    function escapeHtml(str) {
+      const div = document.createElement('div');
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    function subMsgHTML(s) {
+      const typeClass = s.detectedAs.toLowerCase();
+      let mediaHTML = '';
+      if (s.mediaData) {
+        mediaHTML = `<div class="media-preview">${
+          s.mediaData.startsWith('data:video')
+            ? `<video src="${s.mediaData}" autoplay loop muted playsinline></video>`
+            : `<img src="${s.mediaData}" alt="media">`
+        }</div>`;
+      }
+      const bodyHTML = (!s.mediaData || (s.body && !s.body.startsWith('[')))
+        ? `<div class="sub-msg-body">${escapeHtml(s.body)}</div>` : '';
+
+      return `
+        <div class="sub-msg">
+          <div class="sub-msg-header">
+            <span class="type-badge ${typeClass}">${s.detectedAs}</span>
+            <span class="sub-msg-time">${formatTime(s.timestamp)}</span>
+            ${s.isOld ? '<span class="old-badge">OLD</span>' : ''}
+          </div>
+          ${bodyHTML}
+          ${mediaHTML}
+        </div>`;
+    }
+
+    function cardHTML(m) {
+      const isPending = m.status === 'pending';
+      const subs = m.subMessages || [];
+
+      let bottomHTML;
+      if (isPending) {
+        bottomHTML = `
+          <div class="reply-section">
+            <div style="flex:1">
+              <div class="reply-label">Reply</div>
+              <div class="reply-text" style="cursor:default">${escapeHtml(m.suggestedReply).replace(/\n/g, '<br>')}</div>
+            </div>
+            <div class="actions">
+              <button class="btn btn-skip" onclick="skip(${m.id})">Skip</button>
+              <button class="btn btn-reply" id="sendBtn-${m.id}" onclick="sendReply(${m.id})">Reply &#10003;</button>
+            </div>
+          </div>`;
+      } else {
+        const label = m.status === 'replied' ? 'Replied' : 'Skipped';
+        const cls = m.status;
+        const detail = m.status === 'replied'
+          ? `<div style="font-size:12px;color:#888;margin-top:4px">${escapeHtml(m.replyText)}</div>`
+          : '';
+        bottomHTML = `
+          <div class="done-status ${cls}">
+            ${m.status === 'replied' ? '&#10003;' : '&#10005;'} ${label}
+          </div>
+          ${detail}`;
+      }
+
+      return `
+        <div class="card ${m.status}" id="card-${m.id}">
+          <div class="card-top">
+            <div class="sender">
+              ${escapeHtml(m.senderName)}
+              ${subs.length > 1 ? `<span class="msg-count-badge">${subs.length} messages</span>` : ''}
+            </div>
+            <span class="time">${formatTime(m.timestamp)}</span>
+          </div>
+          <div class="sub-messages">
+            ${subs.map(s => subMsgHTML(s)).join('')}
+          </div>
+          ${bottomHTML}
+        </div>`;
+    }
+
+    async function sendReply(id) {
+      const btn = document.getElementById(`sendBtn-${id}`);
+      btn.disabled = true;
+      btn.innerHTML = 'Sending...';
+
+      try {
+        const res = await fetch(`/api/reply/${id}`, { method: 'POST' });
+
+        if (!res.ok) {
+          const err = await res.json();
+          alert('Failed: ' + (err.error || 'Unknown error'));
+          btn.disabled = false;
+          btn.innerHTML = 'Reply &#10003;';
+          return;
+        }
+
+        // Update local state
+        const msg = allMessages.find(m => m.id === id);
+        if (msg) {
+          msg.status = 'replied';
+          msg.repliedAt = new Date().toISOString();
+        }
+        render();
+      } catch (err) {
+        alert('Network error: ' + err.message);
+        btn.disabled = false;
+        btn.innerHTML = 'Reply &#10003;';
+      }
+    }
+
+    async function skip(id) {
+      try {
+        const res = await fetch(`/api/skip/${id}`, { method: 'POST' });
+        if (!res.ok) return;
+
+        const msg = allMessages.find(m => m.id === id);
+        if (msg) msg.status = 'skipped';
+        render();
+      } catch (err) {
+        alert('Network error: ' + err.message);
+      }
+    }
+
+    async function logout() {
+      if (!confirm('Logout from WhatsApp?')) return;
+      try {
+        await fetch('/api/logout', { method: 'POST' });
+      } catch (err) {
+        alert('Logout failed: ' + err.message);
+      }
+    }
+
+    // ── Boot ──
+    loadMessages();
+  </script>
+</body>
+</html>
